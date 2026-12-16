@@ -55,5 +55,11 @@ public class GameView : MonoBehaviour
 
     // 开始遮罩
     public Image imgBeginMask;
+    // 死亡遮罩
+    public Image imgDeadMask;
+    // 复活按钮
+    public Button btnResurrection;
+    // 倒计时
+    public TextMeshProUGUI texTime;
 
 }

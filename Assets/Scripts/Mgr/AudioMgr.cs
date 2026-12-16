@@ -101,7 +101,11 @@ public class AudioMgr:MonoBehaviour
                 if (audioOverList.Count == 0)
                 {
                     newAudio = gameObject.AddComponent<AudioSource>();
+                    // 取消播放循环
+                    newAudio.loop = false;
+                    newAudio.volume = 0.3f;
                     audioList.Add(newAudio);
+
                     return newAudio;
                 }
                 else
@@ -144,8 +148,7 @@ public class AudioMgr:MonoBehaviour
             case E_AudioType.Perfect:
                 AudioSource newAudio = GetUserfulAudio();
                 newAudio.clip = Resources.Load<AudioClip>("Music/"+audioType.ToString());
-                // 取消播放循环
-                newAudio.loop = false;
+                
                 newAudio.Play();
                 break;
             case E_AudioType.Ski:
@@ -157,6 +160,7 @@ public class AudioMgr:MonoBehaviour
                     skiAudio.clip = Resources.Load<AudioClip>("Music/Ski");
                     // 取消播放循环
                     skiAudio.loop = false;
+                    skiAudio.volume = 0.02f;
                 }
                 // 每次点击滑雪会重新播放
                 skiAudio.Play();

@@ -1,10 +1,16 @@
+using System.Collections;
+using System.Data;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 public class RoleController : MonoBehaviour
 {
-    private Rigidbody2D rb;
+    [HideInInspector]
+    public Rigidbody2D rb;
+    [HideInInspector]
+    public Animator ani;
+
     // 人物移动速度
     [Header("Speed")]
     public float shortSpeed;
@@ -15,8 +21,16 @@ public class RoleController : MonoBehaviour
     [Header("MoveAction")]
     public InputAction shortMove;
     public InputAction longMove;
+    [HideInInspector]
+    public int facing = 1;
 
-    private int facing = 1;
+    private int nowFingerId = -1;
+
+    private FSMSystem<RoleController> fsm;
+
+    public bool isDead;
+    Coroutine victoryCoroutine;
+
     void Awake()
     {
         shortMove.Enable();
@@ -25,45 +39,90 @@ public class RoleController : MonoBehaviour
         longMove.performed += LongMove;
 
         rb = GetComponent<Rigidbody2D>();
+        ani = GetComponent<Animator>();
+    }
+
+    // 初始化人物
+    public void Init()
+    {
+        if(fsm == null)
+        {
+            fsm = new FSMSystem<RoleController>(this);
+            fsm.AddState("IdleState", new IdleState());
+            fsm.AddState("ShortClickState", new ShortClickState());
+            fsm.AddState("ShortMoveState", new ShortMoveState());
+            fsm.AddState("LongClickState", new LongClickState());
+            fsm.AddState("LongMoveState", new LongMoveState());
+            fsm.AddState("DeadState", new DeadState());
+        }
+
+
+        // 如果禁用了需要重新启用
+        gameObject.SetActive(true);
+        // 没执行结束就停止
+        if (victoryCoroutine != null)
+            StopCoroutine(victoryCoroutine);
+        // 重置位置
+        transform.position = Vector3.zero;
+        // 重置状态
+        if(fsm.currentStateId == "IdleState")
+            fsm.ChangeState("IdleState");
+
     }
 
     private void LongMove(InputAction.CallbackContext context)
     {
-        if (IsPointerOverUI(context)) return;
-        LevelMgr.Instance.StartGame();
-        Debug.Log("长按触发");
-        // 需要改变任人物朝向并且需要设置一个水平速度
-        ChangeFacing();
-        rb.velocity = new Vector2(1 * facing * longSpeed, -1 * hSpeed);
+        // 如果界面动画没有播放完成就先去结束动画
+        if (GameController.Instance.CloseAnimator()) return;
+
+        if (context.control.device is Touchscreen touchscreen)
+        {
+            nowFingerId = touchscreen.primaryTouch.touchId.ReadValue();
+        }
+        fsm.ChangeState("LongClickState");
+
     }
 
     private void ShortMove(InputAction.CallbackContext context)
     {
-        if (IsPointerOverUI(context)) return;
-        LevelMgr.Instance.StartGame();
-        Debug.Log("短按触发");
-        // 需要改变任人物朝向并且需要设置一个水平速度
-        ChangeFacing();
-        rb.velocity = new Vector2(1 * facing * shortSpeed, -1 * hSpeed);
+        // 如果界面动画没有播放完成就先去结束动画
+        if (GameController.Instance.CloseAnimator()) return;
 
+        if (context.control.device is Touchscreen touchscreen)
+        {
+            nowFingerId = touchscreen.primaryTouch.touchId.ReadValue();
+        }
+        fsm.ChangeState("ShortClickState");
+
+    }
+
+    private void LateUpdate()
+    {
+        IsPointerOverUI();
     }
 
     /// <summary>
     /// 判断本次输入是否发生在 UI 上（触屏 + 鼠标两种都兼容）
     /// </summary>
-    private bool IsPointerOverUI(InputAction.CallbackContext context)
+    private void IsPointerOverUI()
     {
-        if (EventSystem.current == null) return false;
+        if (EventSystem.current == null) return;
 
         // 触屏场景：用 fingerId 精确判断
-        if (context.control.device is Touchscreen touchscreen)
+        if (nowFingerId != -1)
         {
-            int fingerId = touchscreen.primaryTouch.touchId.ReadValue();
-            return EventSystem.current.IsPointerOverGameObject(fingerId);
+            if (EventSystem.current.IsPointerOverGameObject(nowFingerId)) return;            
+        }
+        // 鼠标 / 其他指针设备
+        else
+        {
+            if (EventSystem.current.IsPointerOverGameObject()) return;
         }
 
-        // 鼠标 / 其他指针设备
-        return EventSystem.current.IsPointerOverGameObject();
+        if (fsm.currentStateId == "ShortClickState")
+            fsm.ChangeState("ShortMoveState");
+        else if (fsm.currentStateId == "LongClickState")
+            fsm.ChangeState("LongMoveState");
     }
 
     // 改变人物朝向
@@ -79,5 +138,106 @@ public class RoleController : MonoBehaviour
             facing = 1;
             transform.rotation = Quaternion.identity;
         }
+    }
+
+    // 人物死亡方法
+    public void Dead()
+    {
+        // 隐藏人物
+        fsm.ChangeState("DeadState");
+    }
+
+    // 复活方法
+    public void Resurrection()
+    {
+        fsm.ChangeState("IdleState");
+        // 重置人物位置
+        transform.position = new Vector3(0,transform.position.y,0);
+    }
+
+    // 胜利
+    public void Victory()
+    {
+        victoryCoroutine = StartCoroutine(DoVictory());
+    }
+
+    IEnumerator DoVictory()
+    {
+        // 5次，间隔0.5秒切换方向移动
+        for(int i = 0; i < 5; i++)
+        {
+            fsm.ChangeState("ShortMoveState");
+            yield return new WaitForSeconds(0.5f); ;
+        }
+    }
+}
+
+class IdleState : State<RoleController>
+{
+    public override void OnEnter()
+    {
+        P.ani.SetBool("Run",false);
+        P.rb.velocity = Vector3.zero;
+    }
+
+    public override void OnLeave()
+    {
+        P.ani.SetBool("Run", true);
+    }    
+}
+
+// 表示触发短按的状态
+class ShortClickState : State<RoleController>
+{
+
+}
+// 表示短按后移动
+class ShortMoveState : State<RoleController>
+{
+    public override void OnEnter()
+    {
+        LevelMgr.Instance.StartGame();
+        // 需要改变任人物朝向并且需要设置一个水平速度
+        P.ChangeFacing();
+        P.rb.velocity = new Vector2(1 * P.facing * P.shortSpeed, -1 * P.hSpeed);
+        AudioMgr.Instance.PlayAudio(E_AudioType.Ski);
+    }
+}
+// 表示触发长按的状态
+class LongClickState : State<RoleController>
+{
+
+}
+// 表示长按后移动
+class LongMoveState : State<RoleController>
+{
+    public override void OnEnter()
+    {
+        LevelMgr.Instance.StartGame();
+        // 需要改变任人物朝向并且需要设置一个水平速度
+        P.ChangeFacing();
+        P.rb.velocity = new Vector2(1 * P.facing * P.longSpeed, -1 * P.hSpeed);
+        // 播放滑雪音效
+        AudioMgr.Instance.PlayAudio(E_AudioType.Ski);
+    }
+}
+// 表示死亡的状态
+class DeadState : State<RoleController>
+{
+    public override void OnEnter()
+    {
+        P.isDead = true;
+        P.gameObject.SetActive(false);
+    }
+
+    public override void OnLeave()
+    {
+        P.isDead = false;
+        P.gameObject.SetActive(true);
+    }
+
+    public override void OnUpdate()
+    {
+        base.OnUpdate();
     }
 }

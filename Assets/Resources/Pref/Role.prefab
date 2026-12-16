@@ -260,8 +260,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: de98b9dd22340fe4fb6c9307abfaf7bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  rb: {fileID: 0}
+  ani: {fileID: 0}
   shortSpeed: 1
-  longSpeed: 2
+  longSpeed: 1.5
   hSpeed: 2
   shortMove:
     m_Name: Short Move
@@ -313,6 +315,8 @@ MonoBehaviour:
       m_Action: Long Move
       m_Flags: 0
     m_Flags: 0
+  facing: 1
+  isDead: 0
 --- !u!50 &4496423549639766967
 Rigidbody2D:
   serializedVersion: 4
@@ -374,7 +378,7 @@ CircleCollider2D:
   m_UsedByComposite: 0
   m_Offset: {x: 0, y: 0}
   serializedVersion: 2
-  m_Radius: 1.55
+  m_Radius: 1.6
 --- !u!1 &1648119043845035460
 GameObject:
   m_ObjectHideFlags: 0

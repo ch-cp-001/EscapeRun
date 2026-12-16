@@ -1,7 +1,10 @@
 using System;
 using System.Collections;
+using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using static UnityEngine.UI.CanvasScaler;
 
 public class GameController : MonoBehaviour
 {
@@ -26,23 +29,47 @@ public class GameController : MonoBehaviour
     private bool ani2;
     // 标识开始游戏时播放教程消失动画
     private bool ani4;
+    // 标识人物死亡时播放遮罩出现动画
+    private bool ani5;
+    // 标识游戏结束时播放遮罩出现动画
+    private bool ani6;
+    
+    
+    // 倒计时时间
+    public int time;
+    // 保存的倒计时协程对象
+    Coroutine doTimeCoroutine;
+
 
     private void Awake()
     {
         instance = this;
+        view = gameObject.GetComponent<GameView>();
     }
 
     void Start()
     {
-        view = gameObject.GetComponent<GameView>();
         // 添加设置按钮事件监听
         view.btnSetting.onClick.AddListener(ShowBtnList);
         // 添加音效控制按钮事件监听
         view.btnMusic.onClick.AddListener(OpenMusic);
         // 添加激励语按钮事件监听
         view.btnLan.onClick.AddListener(OpenLan);
+        // 添加复活按钮事件监听
+        view.btnResurrection.onClick.AddListener(RoleResurrection);        
+    }
 
-        Init();
+    // 人物复活
+    private void RoleResurrection()
+    {
+        // ui方面要关闭倒计时，隐藏复活按钮，遮罩消失
+        if(doTimeCoroutine != null)
+            StopCoroutine(doTimeCoroutine);
+        view.imgDeadMask.gameObject.SetActive(false);
+        view.btnResurrection.gameObject.SetActive(false);
+        view.texTime.gameObject.SetActive(false);
+        // 人物方面交给关卡管理器处理
+        LevelMgr.Instance.RoleResurrection();
     }
 
     // 初始化方法，每关加载就调用
@@ -59,25 +86,37 @@ public class GameController : MonoBehaviour
         // 初始化当前关卡进度
         UpdateProgress(0);
 
-        // 初始化当前关卡最好成绩进度
-        int maxProgress = LevelMgr.Instance.GetNowLevelMaxProgress();
-        if(maxProgress > 0)
-        {
-            view.imgMaxProgress.rectTransform.sizeDelta = new Vector2(maxProgress, 40);
-            view.texMaxProgressNum.text = maxProgress + "%";
-            view.imgMaxProgressNumBk.rectTransform.anchoredPosition = new Vector2(-150 + 4*maxProgress, 0);
-        }
-        
+        UpdateMaxProgress();
     }
 
     // 更新进度
     public void UpdateProgress(int progress)
     {
         view.imgProgress.rectTransform.sizeDelta = new Vector2(4*progress, 40);
-        view.imgProgressNumBk.rectTransform.anchoredPosition = new Vector2(-150 + 4* progress, 0);
+        view.imgProgressNumBk.rectTransform.anchoredPosition = new Vector2(-150 + 4* progress, -290);
         view.texProgressNum.text = progress+"%";
     }
 
+    public void UpdateMaxProgress()
+    {
+        // 初始化当前关卡最好成绩进度
+        int maxProgress = LevelMgr.Instance.GetNowLevelMaxProgress();
+        if (maxProgress > 0)
+        {
+            view.imgMaxProgress.gameObject.SetActive(true);
+            view.texMaxProgressNum.gameObject.SetActive(true);
+            view.imgMaxProgressNumBk.gameObject.SetActive(true);
+            view.imgMaxProgress.rectTransform.sizeDelta = new Vector2(maxProgress, 40);
+            view.texMaxProgressNum.text = maxProgress + "%";
+            view.imgMaxProgressNumBk.rectTransform.anchoredPosition = new Vector2(-150 + 4 * maxProgress, -290);
+        }
+        else
+        {
+            view.imgMaxProgress.gameObject.SetActive(false);
+            view.texMaxProgressNum.gameObject.SetActive(false);
+            view.imgMaxProgressNumBk.gameObject.SetActive(false);
+        }
+    }
 
     void Update()
     {
@@ -110,7 +149,7 @@ public class GameController : MonoBehaviour
         }
         if (ani2)
         {
-            view.btnSetting.transform.localScale = Vector3.Lerp(view.btnSetting.transform.localScale, Vector3.zero, Time.deltaTime);
+            view.btnSetting.transform.localScale = Vector3.Lerp(view.btnSetting.transform.localScale, Vector3.zero, Time.deltaTime*10);
             if (view.btnSetting.transform.localScale == Vector3.zero)
             {
                 view.btnSetting.gameObject.SetActive(false);
@@ -119,9 +158,39 @@ public class GameController : MonoBehaviour
         }
         if (ani4)
         {
-            view.teachGroup.alpha = Mathf.Lerp(view.teachGroup.alpha,0,Time.deltaTime);
-            if(view.teachGroup.alpha <= 0.01) ani4 = false;
+            view.teachGroup.alpha = Mathf.Lerp(view.teachGroup.alpha,0,Time.deltaTime * 10);
+            if (view.teachGroup.alpha <= 0.01)
+            {
+                view.teachGroup.alpha = 0;
+                ani4 = false;
+            }
         }
+        if (ani5)
+        {
+            Color color = view.imgDeadMask.color;
+            color.a = Mathf.Lerp(color.a, 0.5f, Time.deltaTime);
+            view.imgDeadMask.color = color;
+            if (view.imgDeadMask.color.a >= 0.5f)
+            {
+                ani5 = false;
+            }
+        }
+        if (ani6)
+        {
+            Color color = view.imgDeadMask.color;
+            color.a = Mathf.Lerp(color.a, 0.5f, Time.deltaTime*10);
+            view.imgDeadMask.color = color;
+            if (view.imgDeadMask.color.a >= 0.45f)
+            {
+                ani6 = false;
+                // 遮罩动画结束，加下来需要重置关卡，这里处理UI部分，其他交给LevelMgr
+                view.imgDeadMask.gameObject.SetActive(false);
+                // 更新最好成绩进度，等levelmgr修改好后再执行
+                //UpdateMaxProgress();
+                LevelMgr.Instance.InitLevel();
+            }
+        }
+
 
         if (isMove)
             view.btnListTran.Translate(btnListMoveDir * btnListMoveSpeed * Time.deltaTime);
@@ -218,5 +287,78 @@ public class GameController : MonoBehaviour
         // 隐藏教程图片和文字
         ani4 = true;
         view.teachGroup.alpha = 1;
+    }
+
+    // 人物死亡后UI动画
+    public void RoleDeadAnimator()
+    {
+        // 遮罩透明度从0到0.5
+        ani5 = true;
+        view.imgDeadMask.gameObject.SetActive(true);
+        Color color = Color.black;
+        color.a = 0;
+        view.imgDeadMask.color = color;
+
+        // 显示复活按钮和倒计时数字
+        view.btnResurrection.gameObject.SetActive(true);
+        view.texTime.gameObject.SetActive(true);
+        doTimeCoroutine = StartCoroutine(DoTime());
+    }
+
+    // 倒计时
+    IEnumerator DoTime()
+    {
+        for(int i = time; i >= 0; i--)
+        {
+            view.texTime.text = i.ToString();
+            yield return new WaitForSeconds(1);
+        }
+        // 结束之后说明没有点击复活按钮，那就重新加载并初始化关卡
+        // 隐藏倒计时和复活按钮
+        view.btnResurrection.gameObject.SetActive(false);
+        view.texTime.gameObject.SetActive(false);
+        // 然后遮罩透明度从0到0.8，  
+        GameOverAnimator();        
+    }
+
+    // 播放动画时如果玩家点击了界面就直接结束动画
+    public bool CloseAnimator()
+    {
+        bool res = false;
+        if (ani1)
+        {
+            view.btnSetting.transform.localScale = Vector3.one;
+            ani1 = false;
+            res = true;
+        }
+        if (ani2)
+        {
+            view.btnSetting.transform.localScale = Vector3.zero;            
+            view.btnSetting.gameObject.SetActive(false);
+            ani2 = false;
+        }
+        if (ani3)
+        {
+            view.imgBeginMask.gameObject.SetActive(false);
+            ani3 = false;
+            res = true;
+        }
+        if (ani4)
+        {
+            view.teachGroup.alpha = 0;
+            ani4 = false;
+        }
+        return res;
+    }
+
+    // 播放GameOver动画
+    public void GameOverAnimator()
+    {
+        // 遮罩透明度从0到0.8
+        ani6 = true;
+        view.imgDeadMask.gameObject.SetActive(true);
+        Color color = Color.white;
+        color.a = 0;
+        view.imgDeadMask.color = color;
     }
 }

@@ -14,28 +14,30 @@ public class SlimeController : MonoBehaviour
         body.color = color;
     }
 
-    // 人物接触到外侧并且没有碰撞到内部则得分，否则死亡    
-    private void OnTriggerExit2D(Collider2D collision)
+    private void OnTriggerEnter2D(Collider2D collision)
     {
-        if(collision.gameObject.layer == LayerMask.NameToLayer("Role") && !isCollision)
+        // 碰撞到玩家
+        if (collision.gameObject.layer == LayerMask.NameToLayer("Role"))
         {
+            isCollision = true;
             // 得分
-            Debug.Log("得分");
             // 还要在碰撞点处创建得分板，可能还会有激励语
             LevelMgr.Instance.GetSlime();
+            LevelMgr.Instance.CreateScore(transform.position + 0.3f * Vector3.up);
             // 播放音效
             AudioMgr.Instance.PlayAudio(E_AudioType.Fever);
         }
     }
 
-    private void OnCollisionEnter2D(Collision2D collision)
-    {
-        // 碰撞到玩家则本次接触不得分并且死亡
-        if(collision.collider.gameObject.layer == LayerMask.NameToLayer("Role"))
-        {
-            isCollision = true;
-            // 调用玩家死亡事件
-            Debug.Log("死亡");
-        }
-    }
+    //private void Update()
+    //{
+    //    if (isCollision)
+    //    {
+    //        // 接触过程中判断玩家和史莱姆中心点的距离
+    //        if(Vector3.Distance(transform.position,LevelMgr.Instance.GetRole().transform.position) < 0.1)
+    //        {
+    //            LevelMgr.Instance.RoleDead();
+    //        }
+    //    }
+    //}
 }

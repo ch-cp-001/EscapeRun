@@ -27,8 +27,8 @@ public class LevelMgr:MonoBehaviour
     private Transform slimeRoom1;
     private Transform slimeRoom2;
     // 记录空间中的史莱姆对象
-    private List<SlimeController> enemys1;
-    private List<SlimeController> enemys2;
+    private List<GameObject> enemys1 = new List<GameObject>();
+    private List<GameObject> enemys2 = new List<GameObject>();
     // 记录上次移动的SlimeRoom是哪个，true1，false2
     private bool flag = true;
 
@@ -65,28 +65,47 @@ public class LevelMgr:MonoBehaviour
 
     // 标识游戏开始
     private bool isStart = false;
+    // 是否可以复活
+    private bool canResurrection;
+
+    // 记录得分板对象，切换关卡需要重置
+    private List<GameObject> texScores = new List<GameObject>();
+
+    // 终点
+    private GameObject victory;
 
     private void Awake()
     {
         instance = this;
+        // 初始化角色
+        if (role == null)
+        {
+            GameObject obj = GameObject.Instantiate(Resources.Load<GameObject>("Pref/Role"));
+            role = obj.GetComponent<RoleController>();
+        }
     }
 
     private void Start()
     {
-        // 初始化当前关卡所需的分数，之后要删除，从记录中读取
-        nowLevelNeedScore = 1000 + 100 * nowLevel;
-        
         InitLevel();        
     }
 
     public void InitLevel()
     {
+        canResurrection = true;
+        isStart = false;
+        // 更新分数
+        if (nowLevelScore > nowLevelMaxScore)
+            nowLevelMaxScore = nowLevelScore;
+        nowLevelScore = 0;
+
+        // 初始化角色
         if(role  == null)
         {
             GameObject obj = GameObject.Instantiate(Resources.Load<GameObject>("Pref/Role"));
             role = obj.GetComponent<RoleController>();
         }
-        role.transform.position = Vector3.zero;
+        role.Init();
 
         if(worldWidth == 0 || worldHeight == 0)
         {
@@ -95,7 +114,8 @@ public class LevelMgr:MonoBehaviour
             worldWidth = right.x - left.x;
             worldHeight = right.y - left.y;
         }
-        
+
+        SlimeClean();
         // 加载史莱姆
         if (slimeRoom1 == null)
         {
@@ -104,6 +124,19 @@ public class LevelMgr:MonoBehaviour
         }
         slimeRoom1.transform.position = new Vector3(0,-2.5f,0);
         CreateSliMe(true);
+
+        ChangeNowLevel();
+
+        // 重置等级
+        nowRank = 1;
+        // 初始化当前关卡所需的分数，之后要删除，从记录中读取
+        nowLevelNeedScore = 1000 + 100 * nowLevel;
+        // 重置升级所需数量
+        nowNeedSlimeNum = needSlimeNum * nowRank;
+        // 清空场景中加载的得分板
+        CleanTexScore();
+        // 调用UI方面重置方法
+        GameController.Instance.Init();
     }
 
     // 修改当前关卡起跑处数字
@@ -123,54 +156,96 @@ public class LevelMgr:MonoBehaviour
     {
         return nowLevel;
     }
-
-    // 获取当前关卡进度
-    public int GetNowLevelProgress()
-    {
-        if (nowLevelScore >= nowLevelNeedScore) return 100;
-        int progress = (int)nowLevelScore / nowLevelNeedScore;
-        return progress;
-    }
-
+    
     // 获取当前关卡未通关最好进度
     public int GetNowLevelMaxProgress()
     {
-        int progress = (int) nowLevelMaxScore / nowLevelNeedScore;
+        int progress = (int) nowLevelMaxScore * 100 / nowLevelNeedScore;
         return progress;
+    }
+
+    // 供外部调用，返回总得分进度
+    public int GetProgress()
+    {
+        int res = nowLevelScore * 100 / nowLevelNeedScore;
+        if (res == 0 && nowLevelScore > 0) res = 1;
+        if (res >= 100) res = 100;
+        return res;
+    }
+    // 供外部调用，返回总得分
+    public int GetAllScore()
+    {
+        nowLevelScore = ((int)(-role.transform.position.y - preLevelUpDis)) * 10 * nowRank + preLevelUpDisScore +
+            (needSlimeNum * nowRank - nowNeedSlimeNum) * 30 * nowRank + preSlimeScore;
+
+        return nowLevelScore;
+    }
+
+    // 清理史莱姆方法
+    private void SlimeClean()
+    {
+        if(enemys1.Count > 0)
+        {
+            for(int i = 0; i < enemys1.Count; i++)
+            {
+                PoolMgr.Instance.PushObj(enemys1[i]);
+            }
+            enemys1.Clear();
+        }
+        if(enemys2.Count > 0)
+        {
+            for (int i = 0; i < enemys2.Count; i++)
+            {
+                PoolMgr.Instance.PushObj(enemys2[i]);
+            }
+            enemys2.Clear();
+        }
     }
 
     // 生成史莱姆的方法 true1,false2
     private void CreateSliMe(bool flag)
     {
-        nums = new List<int>();
-        for(int i=0;i<worldHeight * 4;i++)
-        {
-            int ran = Random.Range(0,10);
-            nums.Add(ran);
-        }
-
         if (flag)
         {
-            if(enemys1 == null)
+            if(enemys1.Count == 0)
             {
-                enemys1 = new List<SlimeController>();
+                nums = new List<int>();
+                for (int i = 0; i < worldHeight * 4; i++)
+                {
+                    int ran = Random.Range(0, 10);
+                    nums.Add(ran);
+                }
+
                 float preX = 0;
                 for(int i=0;i<nums.Count;i++)
                 {
                     if (nums[i] == 0) continue;
-                    GameObject obj = GameObject.Instantiate(Resources.Load<GameObject>("Pref/Slime"));
+
+                    //GameObject obj = GameObject.Instantiate(Resources.Load<GameObject>("Pref/Slime"));
+                    GameObject obj = PoolMgr.Instance.GetObj("Pref/Slime");
                     obj.transform.SetParent(slimeRoom1.transform, false);
                     int ran = Random.Range(0, nums[i]);
                     float newX = worldWidth / (nums[i] + 1) * ran - worldWidth / 2;
+                    if (newX <= 0.05 && newX >= 0)
+                        newX = newX + worldWidth / 8;
+                    else if (newX >= -0.05 && newX <= 0)
+                        newX = newX - worldWidth / 8;
+                    //if (newX > worldWidth / 2)
+                    //{
+                    //    newX -= worldWidth / 2;
+                    //}
+                    //else if (newX < -worldWidth / 2)
+                    //{
+                    //    newX += worldWidth / 2;
+                    //}
                     // 当连续两个史莱姆x位置接近时，将其镜像到另一侧，避免过于拥挤
-                    if (Mathf.Abs(preX - newX) <= worldWidth / (nums[i] + 1))
+                    if (Mathf.Abs(preX - newX) <= worldWidth / 6)
                         newX = - newX;
                     preX = newX;
                     obj.transform.position = new Vector3(newX, -2.5f - 0.25f * (i + 1), 0);
-                    SlimeController enemy = obj.GetComponent<SlimeController>();
-                    enemys1.Add(enemy);
-                    
+                    enemys1.Add(obj);                    
                 }
+                nums.Clear();
             }
             // 不是第一次创建的话直接平移其中史莱姆的位置即可，不必重新创建
             else
@@ -180,7 +255,7 @@ public class LevelMgr:MonoBehaviour
                 {
                     float ran = Random.Range(-worldWidth/4, worldWidth / 4);
                     float newX = enemys1[i].transform.position.x +  ran;
-                    if (Mathf.Abs(preX - newX) <= worldWidth / (nums[i] + 1))
+                    if (Mathf.Abs(preX - newX) <= worldWidth / 6)
                         newX = -newX;
                     preX = newX;
                     enemys1[i].transform.position = new Vector3(newX,enemys1[i].transform.position.y, enemys1[i].transform.position.z);
@@ -189,28 +264,44 @@ public class LevelMgr:MonoBehaviour
         }
         else
         {
-            if (enemys2 == null)
+            if (enemys2.Count == 0)
             {
-                enemys2 = new List<SlimeController>();
+                nums = new List<int>();
+                for (int i = 0; i < worldHeight * 4; i++)
+                {
+                    int ran = Random.Range(0, 10);
+                    nums.Add(ran);
+                }
+
                 float preX = 0;
                 for (int i = 0; i < nums.Count; i++)
                 {
                     if (nums[i] == 0) continue;
-                    GameObject obj = GameObject.Instantiate(Resources.Load<GameObject>("Pref/Slime"));
+                    //GameObject obj = GameObject.Instantiate(Resources.Load<GameObject>("Pref/Slime"));
+                    GameObject obj = PoolMgr.Instance.GetObj("Pref/Slime");
                     obj.transform.SetParent(slimeRoom2.transform, false);
                     int ran = Random.Range(0, nums[i]);
                     float newX = worldWidth / (nums[i] + 1) * ran - worldWidth / 2;
+                    if (newX <= 0.05 && newX >= 0)
+                        newX = newX + worldWidth / 8;
+                    else if(newX >= -0.05 && newX <= 0)
+                        newX = newX - worldWidth / 8;
+                    //if (newX > worldWidth / 2)
+                    //{
+                    //    newX -= worldWidth/2;
+                    //}
+                    //else if (newX < -worldWidth / 2)
+                    //{
+                    //    newX += worldWidth / 2;
+                    //}
                     // 当连续两个史莱姆x位置接近时，将其镜像到另一侧，避免过于拥挤
-                    if (Mathf.Abs(preX - newX) <= worldWidth / (nums[i] + 1))
+                    if (Mathf.Abs(preX - newX) <= worldWidth / 6)
                         newX = -newX;
-                    if (newX > worldWidth / 2)
-                    {
-                        Debug.Log(111);
-                    }
-                    obj.transform.position = new Vector3(newX, -12.5f - 0.25f * (i + 1), 0);
-                    SlimeController enemy = obj.GetComponent<SlimeController>();
-                    enemys2.Add(enemy);
+                    
+                    obj.transform.position = new Vector3(newX, -2.5f - worldHeight - 0.25f * (i + 1), 0);
+                    enemys2.Add(obj);
                 }
+                nums.Clear();
             }
             else
             {
@@ -219,7 +310,7 @@ public class LevelMgr:MonoBehaviour
                 {
                     float ran = Random.Range(-worldWidth / 4, worldWidth / 4);
                     float newX = enemys2[i].transform.position.x + ran;
-                    if (Mathf.Abs(preX - newX) <= worldWidth / (nums[i] + 1))
+                    if (Mathf.Abs(preX - newX) <= worldWidth / 6)
                         newX = -newX;
                     preX = newX;
                     enemys2[i].transform.position = new Vector3(newX, enemys2[i].transform.position.y, enemys2[i].transform.position.z);
@@ -230,27 +321,42 @@ public class LevelMgr:MonoBehaviour
 
     private void Update()
     {
+        if (!isStart) return;
+
+
+        Transform nowRoom = flag ? slimeRoom1 : slimeRoom2;
+        // 胜利判断
+        if (nowLevelScore >= nowLevelNeedScore)
+        {
+            if(victory == null)
+                victory = Instantiate(Resources.Load<GameObject>("Pref/Victory"));
+            victory.transform.position = new Vector3(0, nowRoom.position.y - worldHeight, 0);
+        }
+        else
+        {
+            // 每一帧去判断摄像机视角位置y是否超过当前SlimeRoom的位置y，是就将另一个room转移到当前room下方
+            if (role.transform.position.y + worldHeight / 2 <= nowRoom.position.y)
+            {
+                flag = !flag;
+                MoveSlimeRoom(nowRoom, flag);
+            }
+        }
+            
         // 人物移动不能超过边界，否则死亡
         if(role.transform.position.x > worldWidth/2 || role.transform.position.x < -worldWidth / 2)
         {
             // 调用死亡方法
-            Debug.Log("死亡");
+            RoleDead();
         }
 
-        // 每一帧去判断摄像机视角位置y是否超过当前SlimeRoom的位置y，是就将另一个room转移到当前room下方
-        Transform nowRoom = flag ? slimeRoom1 : slimeRoom2;
-        
-        if(role.transform.position.y <= nowRoom.position.y)
-        {
-            flag = !flag;
-            MoveSlimeRoom(nowRoom,flag);
-        }
 
         // fever计时，超时后累计计数归零
-        if(Time.time - preSlimeTime > 0.5)
+        if(Time.time - preSlimeTime > feverTime)
         {
             feverSlimeNum = 0;
         }
+
+
     }
 
     // 移动史莱姆空间  true1,false2
@@ -328,17 +434,105 @@ public class LevelMgr:MonoBehaviour
         }
     }
 
-    // 供外部调用，返回总得分进度
-    public int GetProgress()
+    // 玩家死亡
+    public void RoleDead()
     {
-        return nowLevelScore / nowLevelNeedScore;
+        if(role.isDead) return;
+        role.Dead();
+        // 展示复活面板,UI控制(复活次数超过不再展示)
+        if (canResurrection)
+        {
+            GameController.Instance.RoleDeadAnimator();
+            canResurrection = false;
+            // 看广告之后恢复。。。
+        }
+        else
+        {
+            GameController.Instance.GameOverAnimator();
+        }
     }
-    // 供外部调用，返回总得分
-    public int GetAllScore()
-    {
-        nowLevelScore = ((int)(-role.transform.position.y - preLevelUpDis)) * 10 * nowRank + preLevelUpDisScore +
-            (needSlimeNum * nowRank - nowNeedSlimeNum) * 30 * nowRank + preSlimeScore;
 
-        return nowLevelScore;
+    // 玩家复活
+    public void RoleResurrection()
+    {
+        // 需要重置玩家位置，重置等级，重置史莱姆空间位置
+        role.Resurrection();
+        nowRank = 1;
+        if(slimeRoom1 != null)
+            slimeRoom1.transform.position = role.transform.position + Vector3.down * worldHeight / 4;
+        if( slimeRoom2 != null)
+            slimeRoom2.transform.position = role.transform.position + Vector3.down * worldHeight * 1.25f;
+        // 有得分板也需要清除
+        CleanTexScore();
+    }
+
+    // 创建得分板
+    public void CreateScore(Vector3 pos)
+    {
+        if (texScores == null)
+            texScores = new List<GameObject>();
+        GameObject obj = PoolMgr.Instance.GetObj("Pref/TexScore");
+        obj.transform.position = pos;
+        obj.GetComponent<TexScoreController>().SetTexScore(30* nowRank);
+        // 设置颜色
+
+        texScores.Add(obj);
+    }
+
+    // 移除单个得分板
+    public void RemoveTexScore(GameObject obj)
+    {
+        if(texScores.Contains(obj))
+            texScores.Remove(obj);
+    }
+
+    // 清空得分板
+    private void CleanTexScore()
+    {
+        if(texScores.Count > 0)
+        {
+            for(int i = 0; i < texScores.Count; i++)
+            {
+                PoolMgr.Instance.PushObj(texScores[i]);
+            }
+            texScores.Clear();
+        }
+    }
+
+    public void Victory()
+    {
+        // 终点线禁用，等下一关结束再修改位置即可
+        victory.gameObject.SetActive(false);
+        isStart = false;
+        // 关卡进度
+        nowLevel++;
+        // 清空分数
+        nowLevelScore = 0;
+        nowLevelMaxScore = 0;
+        preLevelUpDisScore = 0;
+        preSlimeScore = 0;
+
+        CameraController(false);
+        role.Victory();
+        GameController.Instance.GameOverAnimator();
+    }
+
+    // 启用禁用摄像机控制脚本
+    public void CameraController(bool flag)
+    {
+        if (flag)
+        {
+            CameraController cc1 = Camera.main.GetComponent<CameraController>();
+            cc1.enabled = true;
+            CameraController cc2 = CameraMgr.Instance.roleCamera.GetComponent<CameraController>();
+            cc2.enabled = true;
+        }
+        else
+        {
+            CameraController cc1 = Camera.main.GetComponent<CameraController>();
+            cc1.enabled = false;
+            CameraController cc2 = CameraMgr.Instance.roleCamera.GetComponent<CameraController>();
+            cc2.enabled = false;
+        }
     }
 }

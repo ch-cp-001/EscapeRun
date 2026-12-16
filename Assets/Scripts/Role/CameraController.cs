@@ -2,14 +2,15 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class RoleCameraMgr : MonoBehaviour
+public class CameraController : MonoBehaviour
 {
-    public Transform roleTrans;
+    private Transform roleTrans;
 
     private Vector3 dir;
     private Vector3 newTrans;
     private float x;
     private float z;
+    
     void Start()
     {
         if(roleTrans == null)

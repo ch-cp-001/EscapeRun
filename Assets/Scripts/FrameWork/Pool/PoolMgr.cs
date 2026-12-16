@@ -159,6 +159,7 @@ public class PoolMgr
     // 抛弃对象的方法 有对应的栈空间就直接放，否则先创建再放
     public void PushObj(GameObject obj)
     {
+        if (!poolDic.ContainsKey(obj.name)) return;
         poolDic[obj.name].Push(obj);
         poolDic[obj.name].Remove(obj);
 
