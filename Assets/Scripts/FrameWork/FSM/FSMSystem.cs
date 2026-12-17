@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 public class FSMSystem<T>
 {
@@ -54,7 +55,7 @@ public class FSMSystem<T>
     public void ChangeState(string stateId)
     {
         // 要改变的状态不存在或者当前状态就是要改变的状态，不需要做其他操作
-        if (!stateDic.ContainsKey(stateId) || currentStateId == stateId) return;
+        if (!stateDic.ContainsKey(stateId)) return;
         // 当前状态退出，执行其退出方法
         currentState?.OnLeave();
         // 改变状态

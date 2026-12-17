@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Data;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -29,7 +30,7 @@ public class RoleController : MonoBehaviour
     [HideInInspector]
     public int facing = 1;
 
-    private int nowFingerId = -1;
+    //private int nowFingerId = -1;
 
     private FSMSystem<RoleController> fsm;
 
@@ -55,9 +56,9 @@ public class RoleController : MonoBehaviour
         {
             fsm = new FSMSystem<RoleController>(this);
             fsm.AddState("IdleState", new IdleState());
-            fsm.AddState("ShortClickState", new ShortClickState());
+            //fsm.AddState("ShortClickState", new ShortClickState());
             fsm.AddState("ShortMoveState", new ShortMoveState());
-            fsm.AddState("LongClickState", new LongClickState());
+            //fsm.AddState("LongClickState", new LongClickState());
             fsm.AddState("LongMoveState", new LongMoveState());
             fsm.AddState("DeadState", new DeadState());
         }
@@ -86,26 +87,28 @@ public class RoleController : MonoBehaviour
     private void LongMove(InputAction.CallbackContext context)
     {
         // 如果界面动画没有播放完成就先去结束动画
-        if (GameController.Instance.CloseAnimator()) return;
+        //if (GameController.Instance.CloseAnimator()) return;
 
-        if (context.control.device is Touchscreen touchscreen)
-        {
-            nowFingerId = touchscreen.primaryTouch.touchId.ReadValue();
-        }
-        fsm.ChangeState("LongClickState");
+        //if (context.control.device is Touchscreen touchscreen)
+        //{
+        //    nowFingerId = touchscreen.primaryTouch.touchId.ReadValue();
+        //}
+        if (IsPointerOverUI()) return;
+
+        fsm.ChangeState("LongMoveState");
 
     }
 
     private void ShortMove(InputAction.CallbackContext context)
     {
         // 如果界面动画没有播放完成就先去结束动画
-        if (GameController.Instance.CloseAnimator()) return;
-
-        if (context.control.device is Touchscreen touchscreen)
-        {
-            nowFingerId = touchscreen.primaryTouch.touchId.ReadValue();
-        }
-        fsm.ChangeState("ShortClickState");
+        //if (GameController.Instance.CloseAnimator()) return;
+        //if (context.control.device is Touchscreen touchscreen)
+        //{
+        //    nowFingerId = touchscreen.primaryTouch.touchId.ReadValue();
+        //}
+        if (IsPointerOverUI()) return;        
+        fsm.ChangeState("ShortMoveState");
 
     }
 
@@ -117,25 +120,17 @@ public class RoleController : MonoBehaviour
     /// <summary>
     /// 判断本次输入是否发生在 UI 上（触屏 + 鼠标两种都兼容）
     /// </summary>
-    private void IsPointerOverUI()
+    private bool IsPointerOverUI()
     {
-        if (EventSystem.current == null) return;
+        Vector2 screenPos = Pointer.current.position.ReadValue();
 
-        // 触屏场景：用 fingerId 精确判断
-        if (nowFingerId != -1)
+        var eventData = new PointerEventData(EventSystem.current)
         {
-            if (EventSystem.current.IsPointerOverGameObject(nowFingerId)) return;            
-        }
-        // 鼠标 / 其他指针设备
-        else
-        {
-            if (EventSystem.current.IsPointerOverGameObject()) return;
-        }
-
-        if (fsm.currentStateId == "ShortClickState")
-            fsm.ChangeState("ShortMoveState");
-        else if (fsm.currentStateId == "LongClickState")
-            fsm.ChangeState("LongMoveState");
+            position = screenPos
+        };
+        var results = new List<RaycastResult>();
+        EventSystem.current.RaycastAll(eventData, results);
+        return results.Count > 0;        
     }
 
     // 改变人物朝向
@@ -209,10 +204,10 @@ class IdleState : State<RoleController>
 }
 
 // 表示触发短按的状态
-class ShortClickState : State<RoleController>
-{
+//class ShortClickState : State<RoleController>
+//{
 
-}
+//}
 // 表示短按后移动
 class ShortMoveState : State<RoleController>
 {
@@ -232,10 +227,10 @@ class ShortMoveState : State<RoleController>
     }
 }
 // 表示触发长按的状态
-class LongClickState : State<RoleController>
-{
+//class LongClickState : State<RoleController>
+//{
 
-}
+//}
 // 表示长按后移动
 class LongMoveState : State<RoleController>
 {

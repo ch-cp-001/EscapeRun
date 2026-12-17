@@ -90,7 +90,8 @@ public class GameController : MonoBehaviour
         UpdateProgress(0);
 
         UpdateMaxProgress();
-
+        // 隐藏激励文字
+        view.texJiLi.gameObject.SetActive(false);
         // 隐藏通关文字
         view.texVictory.gameObject.SetActive(false);
     }
@@ -263,13 +264,13 @@ public class GameController : MonoBehaviour
         {
             jiLiOpen = false;
             view.btnLan.GetComponent<Image>().sprite = Resources.Load<Sprite>("ArtRes/UI/YeahOff");
-            view.imgMusicBk.sprite = Resources.Load<Sprite>("ArtRes/UI/BkOff");
+            view.imgLanBk.sprite = Resources.Load<Sprite>("ArtRes/UI/BkOff");
         }
         else
         {
             jiLiOpen = true;
             view.btnLan.GetComponent<Image>().sprite = Resources.Load<Sprite>("ArtRes/UI/YeahOn");
-            view.imgMusicBk.sprite = Resources.Load<Sprite>("ArtRes/UI/BkOn");
+            view.imgLanBk.sprite = Resources.Load<Sprite>("ArtRes/UI/BkOn");
         }
     }
 
@@ -308,6 +309,10 @@ public class GameController : MonoBehaviour
         // 隐藏教程图片和文字
         ani4 = true;
         view.teachGroup.alpha = 1;
+
+        // 如果设置按钮列表页打开了则需要隐藏
+        if(btnListShow)
+            StartCoroutine(DoBtnHide());
     }
 
     // 人物死亡后UI动画

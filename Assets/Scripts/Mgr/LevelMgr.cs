@@ -84,6 +84,9 @@ public class LevelMgr:MonoBehaviour
     // 激励文本持续时间计时器
     private float jiLiTimer;
 
+    // 是否已经创建石头（这里直接在进度超过50的时候创建一次滚石）
+    private bool isStone;
+
     private void Awake()
     {
         instance = this;
@@ -149,11 +152,24 @@ public class LevelMgr:MonoBehaviour
         if(victory != null)
             Destroy(victory);
 
+        // 激励时间清清除
+        jiLiTimer = 0;
+        jiliIndex = 0;
+
+        // 重置石头
+        isStone = false;
+
         // 启用摄像机跟随
         CameraController(true);
 
         // 调用UI方面重置方法
         GameController.Instance.Init();
+    }
+
+    // 获取宽度
+    public float GetWidth()
+    {
+        return worldWidth;
     }
 
     // 修改当前关卡起跑处数字
@@ -365,12 +381,10 @@ public class LevelMgr:MonoBehaviour
                 }
             }
 
-
             if (victory == null)
             {
                 victory = Instantiate(Resources.Load<GameObject>("Pref/Victory"));
                 victory.transform.position = new Vector3(0, role.transform.position.y - worldHeight/2, 0);
-
             }
         }
         else
@@ -381,32 +395,51 @@ public class LevelMgr:MonoBehaviour
                 flag = !flag;
                 MoveSlimeRoom(nowRoom, flag);
             }
+
+            // 人物移动不能超过边界，否则死亡
+            if (role.transform.position.x > worldWidth / 2 || role.transform.position.x < -worldWidth / 2)
+            {
+                // 调用死亡方法
+                RoleDead();
+            }
+
+            // fever计时，超时后累计计数归零
+            if (Time.time - preSlimeTime > feverTime)
+            {
+                feverSlimeNum = 0;
+            }
+
+            if (jiLiTimer > 0)
+            {
+                jiLiTimer -= Time.deltaTime;
+                if (jiLiTimer <= 0)
+                {
+                    // 需要隐藏激励语并且计数归零
+                    GameController.Instance.HideJiLi();
+                    jiliIndex = 0;
+                }
+            }
+
+            // 判断石头
+            if (!isStone && nowLevelScore >= nowLevelNeedScore /2)
+            {
+                isStone = true;
+                GameObject stoneObj = PoolMgr.Instance.GetObj("Pref/Stone");
+                // 位置在与role同高度同侧
+                if(role.transform.position.x >= 0)
+                {
+                    stoneObj.transform.position = new Vector3(worldWidth/2,role.transform.position.y,0);
+                    stoneObj.GetComponent<StoneController>().SetVelocity(-1);
+                }
+                else
+                {
+                    stoneObj.transform.position = new Vector3(-worldWidth / 2, role.transform.position.y, 0);
+                    stoneObj.GetComponent<StoneController>().SetVelocity(1);
+                }
+            }
         }
             
-        // 人物移动不能超过边界，否则死亡
-        if(role.transform.position.x > worldWidth/2 || role.transform.position.x < -worldWidth / 2)
-        {
-            // 调用死亡方法
-            RoleDead();
-        }
-
-
-        // fever计时，超时后累计计数归零
-        if(Time.time - preSlimeTime > feverTime)
-        {
-            feverSlimeNum = 0;
-        }
-
-        if (jiLiTimer > 0)
-        {
-            jiLiTimer -= Time.deltaTime;
-            if (jiLiTimer <= 0)
-            {
-                // 需要隐藏激励语并且计数归零
-                GameController.Instance.HideJiLi();
-                jiliIndex = 0;
-            }
-        }            
+                   
     }
 
     // 移动史莱姆空间  true1,false2
