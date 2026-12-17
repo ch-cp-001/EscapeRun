@@ -62,4 +62,9 @@ public class GameView : MonoBehaviour
     // 倒计时
     public TextMeshProUGUI texTime;
 
+    // 通关文本
+    public TextMeshProUGUI texVictory;
+    // 激励语
+    public TextMeshProUGUI texJiLi;
+
 }

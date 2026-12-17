@@ -74,6 +74,16 @@ public class LevelMgr:MonoBehaviour
     // 终点
     private GameObject victory;
 
+    // 激励语
+    public List<string> jiliTexs = new List<string>();
+    // 激励语计数
+    private int jiliIndex = 0;
+
+    // 激励文本持续时间
+    public float jiLiTime;
+    // 激励文本持续时间计时器
+    private float jiLiTimer;
+
     private void Awake()
     {
         instance = this;
@@ -135,6 +145,13 @@ public class LevelMgr:MonoBehaviour
         nowNeedSlimeNum = needSlimeNum * nowRank;
         // 清空场景中加载的得分板
         CleanTexScore();
+        // 终点线禁用，等下一关开始时
+        if(victory != null)
+            Destroy(victory);
+
+        // 启用摄像机跟随
+        CameraController(true);
+
         // 调用UI方面重置方法
         GameController.Instance.Init();
     }
@@ -230,14 +247,7 @@ public class LevelMgr:MonoBehaviour
                         newX = newX + worldWidth / 8;
                     else if (newX >= -0.05 && newX <= 0)
                         newX = newX - worldWidth / 8;
-                    //if (newX > worldWidth / 2)
-                    //{
-                    //    newX -= worldWidth / 2;
-                    //}
-                    //else if (newX < -worldWidth / 2)
-                    //{
-                    //    newX += worldWidth / 2;
-                    //}
+                    
                     // 当连续两个史莱姆x位置接近时，将其镜像到另一侧，避免过于拥挤
                     if (Mathf.Abs(preX - newX) <= worldWidth / 6)
                         newX = - newX;
@@ -286,14 +296,6 @@ public class LevelMgr:MonoBehaviour
                         newX = newX + worldWidth / 8;
                     else if(newX >= -0.05 && newX <= 0)
                         newX = newX - worldWidth / 8;
-                    //if (newX > worldWidth / 2)
-                    //{
-                    //    newX -= worldWidth/2;
-                    //}
-                    //else if (newX < -worldWidth / 2)
-                    //{
-                    //    newX += worldWidth / 2;
-                    //}
                     // 当连续两个史莱姆x位置接近时，将其镜像到另一侧，避免过于拥挤
                     if (Mathf.Abs(preX - newX) <= worldWidth / 6)
                         newX = -newX;
@@ -321,16 +323,55 @@ public class LevelMgr:MonoBehaviour
 
     private void Update()
     {
-        if (!isStart) return;
+        if (!isStart)
+        {
+            // 存在终点线并且玩家离开当前摄像机范围（胜利的时候摄像机位置差不多就在终点线位置处）
+            if(victory != null && 
+                victory.transform.position.y - role.transform.position.y >= worldHeight / 2 &&
+                role.gameObject.activeSelf == true)
+            {
+                role.gameObject.SetActive(false);
+            }
+            return;
+        }
 
 
         Transform nowRoom = flag ? slimeRoom1 : slimeRoom2;
         // 胜利判断
         if (nowLevelScore >= nowLevelNeedScore)
         {
-            if(victory == null)
+            // 回收视野范围外的史莱姆
+            if (flag)
+            {
+                for(int i = 0; i < enemys1.Count; i++)
+                {
+                    // 判断史莱姆位置
+                    if (enemys1[i].transform.position.y < role.transform.position.y - worldHeight/2)
+                    {
+                        PoolMgr.Instance.PushObj(enemys1[i]);
+                    }
+                }
+
+            }
+            else
+            {
+                for (int i = 0; i < enemys2.Count; i++)
+                {
+                    // 判断史莱姆位置
+                    if (enemys2[i].transform.position.y < role.transform.position.y - worldHeight / 2)
+                    {
+                        PoolMgr.Instance.PushObj(enemys2[i]);
+                    }
+                }
+            }
+
+
+            if (victory == null)
+            {
                 victory = Instantiate(Resources.Load<GameObject>("Pref/Victory"));
-            victory.transform.position = new Vector3(0, nowRoom.position.y - worldHeight, 0);
+                victory.transform.position = new Vector3(0, role.transform.position.y - worldHeight/2, 0);
+
+            }
         }
         else
         {
@@ -356,7 +397,16 @@ public class LevelMgr:MonoBehaviour
             feverSlimeNum = 0;
         }
 
-
+        if (jiLiTimer > 0)
+        {
+            jiLiTimer -= Time.deltaTime;
+            if (jiLiTimer <= 0)
+            {
+                // 需要隐藏激励语并且计数归零
+                GameController.Instance.HideJiLi();
+                jiliIndex = 0;
+            }
+        }            
     }
 
     // 移动史莱姆空间  true1,false2
@@ -403,7 +453,7 @@ public class LevelMgr:MonoBehaviour
     // 玩家获得分数的方法，供外部调用
     public void GetSlime()
     {
-        // 短时间内连续接触可触发fever音效
+        // 短时间内连续接触可触发Fever音效
         preSlimeTime = Time.time;
         feverSlimeNum++;
         if(feverSlimeNum == 3)
@@ -412,7 +462,7 @@ public class LevelMgr:MonoBehaviour
             AudioMgr.Instance.PlayAudio(E_AudioType.Fever);
             feverSlimeNum = 0;
             // 切换人物表情为高兴
-            role.GetComponent<RoleBodyController>().ChangeFace(2);
+            role.rbc.ChangeFace(2); 
         }
         nowNeedSlimeNum--;
         if(nowNeedSlimeNum == 0)
@@ -431,6 +481,16 @@ public class LevelMgr:MonoBehaviour
 
             // 播放升级音效
             AudioMgr.Instance.PlayAudio(E_AudioType.LevelUp);
+        }
+
+        // 激励语
+        if (GameController.Instance.GetJiLiState())
+        {
+            GameController.Instance.ShowJiLi(jiliTexs[jiliIndex]);
+            jiliIndex++;
+            if (jiliIndex > jiliTexs.Count - 1)
+                jiliIndex = jiliTexs.Count - 1;
+            jiLiTimer = jiLiTime;
         }
     }
 
@@ -501,8 +561,8 @@ public class LevelMgr:MonoBehaviour
 
     public void Victory()
     {
-        // 终点线禁用，等下一关结束再修改位置即可
-        victory.gameObject.SetActive(false);
+        // 展示通关文字
+        GameController.Instance.ShowVictory(nowLevel);
         isStart = false;
         // 关卡进度
         nowLevel++;
@@ -514,7 +574,9 @@ public class LevelMgr:MonoBehaviour
 
         CameraController(false);
         role.Victory();
-        GameController.Instance.GameOverAnimator();
+        // 通关音效
+        AudioMgr.Instance.PlayAudio(E_AudioType.LevelUp);
+        
     }
 
     // 启用禁用摄像机控制脚本

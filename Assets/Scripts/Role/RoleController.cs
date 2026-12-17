@@ -6,10 +6,15 @@ using UnityEngine.InputSystem;
 
 public class RoleController : MonoBehaviour
 {
+    public TrailRenderer trail;
     [HideInInspector]
     public Rigidbody2D rb;
     [HideInInspector]
     public Animator ani;
+    // 身体控制脚本
+    [HideInInspector]
+    public RoleBodyController rbc;
+
 
     // 人物移动速度
     [Header("Speed")]
@@ -29,7 +34,7 @@ public class RoleController : MonoBehaviour
     private FSMSystem<RoleController> fsm;
 
     public bool isDead;
-    Coroutine victoryCoroutine;
+    private Coroutine victoryCoroutine;
 
     void Awake()
     {
@@ -40,6 +45,7 @@ public class RoleController : MonoBehaviour
 
         rb = GetComponent<Rigidbody2D>();
         ani = GetComponent<Animator>();
+        rbc = GetComponent<RoleBodyController>();
     }
 
     // 初始化人物
@@ -56,17 +62,24 @@ public class RoleController : MonoBehaviour
             fsm.AddState("DeadState", new DeadState());
         }
 
-
         // 如果禁用了需要重新启用
         gameObject.SetActive(true);
         // 没执行结束就停止
         if (victoryCoroutine != null)
             StopCoroutine(victoryCoroutine);
+        
+        // 处理彩带
+        trail.emitting = false; // 让trail本帧不采样
+        trail.Clear();  // 清空之前的采样点
+        // 禁用彩带（开始后再重启用）
+        trail.enabled = false;
+
         // 重置位置
         transform.position = Vector3.zero;
         // 重置状态
-        if(fsm.currentStateId == "IdleState")
+        if (fsm.currentStateId == "IdleState")
             fsm.ChangeState("IdleState");
+
 
     }
 
@@ -143,6 +156,9 @@ public class RoleController : MonoBehaviour
     // 人物死亡方法
     public void Dead()
     {
+        // 处理彩带
+        trail.emitting = false; // 让trail不采样
+        trail.Clear();  // 清空之前的采样点
         // 隐藏人物
         fsm.ChangeState("DeadState");
     }
@@ -153,11 +169,14 @@ public class RoleController : MonoBehaviour
         fsm.ChangeState("IdleState");
         // 重置人物位置
         transform.position = new Vector3(0,transform.position.y,0);
+        trail.emitting = true;
     }
 
     // 胜利
     public void Victory()
     {
+        // 切换表情
+        rbc.ChangeFace(2);
         victoryCoroutine = StartCoroutine(DoVictory());
     }
 
@@ -166,9 +185,12 @@ public class RoleController : MonoBehaviour
         // 5次，间隔0.5秒切换方向移动
         for(int i = 0; i < 5; i++)
         {
-            fsm.ChangeState("ShortMoveState");
+            ChangeFacing();
+            rb.velocity = new Vector2(1 * facing * shortSpeed, -1 * hSpeed);
             yield return new WaitForSeconds(0.5f); ;
         }
+
+        GameController.Instance.GameOverAnimator();
     }
 }
 
@@ -201,6 +223,12 @@ class ShortMoveState : State<RoleController>
         P.ChangeFacing();
         P.rb.velocity = new Vector2(1 * P.facing * P.shortSpeed, -1 * P.hSpeed);
         AudioMgr.Instance.PlayAudio(E_AudioType.Ski);
+
+        if(P.trail.enabled == false)
+        {
+            P.trail.enabled = true;
+            P.trail.emitting = true;
+        }
     }
 }
 // 表示触发长按的状态
@@ -219,6 +247,11 @@ class LongMoveState : State<RoleController>
         P.rb.velocity = new Vector2(1 * P.facing * P.longSpeed, -1 * P.hSpeed);
         // 播放滑雪音效
         AudioMgr.Instance.PlayAudio(E_AudioType.Ski);
+        if (P.trail.enabled == false)
+        {
+            P.trail.enabled = true;
+            P.trail.emitting = true;
+        }
     }
 }
 // 表示死亡的状态

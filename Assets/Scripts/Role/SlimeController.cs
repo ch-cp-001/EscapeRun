@@ -23,21 +23,22 @@ public class SlimeController : MonoBehaviour
             // 得分
             // 还要在碰撞点处创建得分板，可能还会有激励语
             LevelMgr.Instance.GetSlime();
-            LevelMgr.Instance.CreateScore(transform.position + 0.3f * Vector3.up);
+            // 得分板
+            LevelMgr.Instance.CreateScore(transform.position + 0.3f * Vector3.up);            
             // 播放音效
-            AudioMgr.Instance.PlayAudio(E_AudioType.Fever);
+            AudioMgr.Instance.PlayAudio(E_AudioType.Perfect);
         }
     }
 
-    //private void Update()
-    //{
-    //    if (isCollision)
-    //    {
-    //        // 接触过程中判断玩家和史莱姆中心点的距离
-    //        if(Vector3.Distance(transform.position,LevelMgr.Instance.GetRole().transform.position) < 0.1)
-    //        {
-    //            LevelMgr.Instance.RoleDead();
-    //        }
-    //    }
-    //}
+    private void Update()
+    {
+        if (isCollision)
+        {
+            // 接触过程中判断玩家和史莱姆中心点的距离
+            if (Vector3.Distance(transform.position, LevelMgr.Instance.GetRole().transform.position) < 0.1)
+            {
+                LevelMgr.Instance.RoleDead(); 
+            }
+        }
+    }
 }

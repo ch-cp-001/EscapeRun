@@ -40,6 +40,9 @@ public class GameController : MonoBehaviour
     // 保存的倒计时协程对象
     Coroutine doTimeCoroutine;
 
+    // 是否开启激励语
+    private bool jiLiOpen = true;
+
 
     private void Awake()
     {
@@ -87,6 +90,9 @@ public class GameController : MonoBehaviour
         UpdateProgress(0);
 
         UpdateMaxProgress();
+
+        // 隐藏通关文字
+        view.texVictory.gameObject.SetActive(false);
     }
 
     // 更新进度
@@ -106,7 +112,7 @@ public class GameController : MonoBehaviour
             view.imgMaxProgress.gameObject.SetActive(true);
             view.texMaxProgressNum.gameObject.SetActive(true);
             view.imgMaxProgressNumBk.gameObject.SetActive(true);
-            view.imgMaxProgress.rectTransform.sizeDelta = new Vector2(maxProgress, 40);
+            view.imgMaxProgress.rectTransform.sizeDelta = new Vector2(maxProgress * 4, 40);
             view.texMaxProgressNum.text = maxProgress + "%";
             view.imgMaxProgressNumBk.rectTransform.anchoredPosition = new Vector2(-150 + 4 * maxProgress, -290);
         }
@@ -130,7 +136,7 @@ public class GameController : MonoBehaviour
 
         if (ani1)
         {
-            view.btnSetting.transform.localScale = Vector3.Lerp(view.btnSetting.transform.localScale, Vector3.one, Time.deltaTime);
+            view.btnSetting.transform.localScale = Vector3.Lerp(view.btnSetting.transform.localScale, Vector3.one, Time.deltaTime*10);
             if (view.btnSetting.transform.localScale == Vector3.one)
             {
                 ani1 = false;
@@ -139,7 +145,7 @@ public class GameController : MonoBehaviour
         if (ani3)
         {
             Color color = view.imgBeginMask.color;
-            color.a = Mathf.Lerp(color.a, 0, Time.deltaTime);
+            color.a = Mathf.Lerp(color.a, 0, Time.deltaTime*10);
             view.imgBeginMask.color = color;
             if (view.imgBeginMask.color.a <= 0.01)
             {
@@ -190,8 +196,7 @@ public class GameController : MonoBehaviour
                 LevelMgr.Instance.InitLevel();
             }
         }
-
-
+        
         if (isMove)
             view.btnListTran.Translate(btnListMoveDir * btnListMoveSpeed * Time.deltaTime);
     }
@@ -254,9 +259,25 @@ public class GameController : MonoBehaviour
     // 控制激励语开关
     private void OpenLan()
     {
-
+        if (jiLiOpen)
+        {
+            jiLiOpen = false;
+            view.btnLan.GetComponent<Image>().sprite = Resources.Load<Sprite>("ArtRes/UI/YeahOff");
+            view.imgMusicBk.sprite = Resources.Load<Sprite>("ArtRes/UI/BkOff");
+        }
+        else
+        {
+            jiLiOpen = true;
+            view.btnLan.GetComponent<Image>().sprite = Resources.Load<Sprite>("ArtRes/UI/YeahOn");
+            view.imgMusicBk.sprite = Resources.Load<Sprite>("ArtRes/UI/BkOn");
+        }
     }
 
+    // 获取激励开关状态
+    public bool GetJiLiState()
+    {
+        return jiLiOpen;
+    }
     
 
     // 每关开始加载时的动画：
@@ -360,5 +381,26 @@ public class GameController : MonoBehaviour
         Color color = Color.white;
         color.a = 0;
         view.imgDeadMask.color = color;
+    }
+
+    // 显示关卡通关文本
+    public void ShowVictory(int levelNum)
+    {
+        view.texVictory.gameObject.SetActive(true);
+        view.texVictory.text = "关卡"+levelNum+"完成！";
+    }
+
+    // 显示激励文本
+    public void ShowJiLi(string tex)
+    {
+        if (!jiLiOpen) return;
+        view.texJiLi.gameObject.SetActive(true);
+        view.texJiLi.text = tex;
+    }
+
+    // 隐藏激励语
+    public void HideJiLi()
+    {
+        view.texJiLi.gameObject.SetActive(false);
     }
 }
