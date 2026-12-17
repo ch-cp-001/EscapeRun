@@ -475,7 +475,7 @@ TrailRenderer:
         outWeight: 0.33333334
       - serializedVersion: 3
         time: 0.4399109
-        value: 0.50617564
+        value: 0.26420176
         inSlope: 0
         outSlope: 0
         tangentMode: 0

@@ -146,6 +146,13 @@ public class LevelMgr:MonoBehaviour
         nowLevelNeedScore = 1000 + 100 * nowLevel;
         // 重置升级所需数量
         nowNeedSlimeNum = needSlimeNum * nowRank;
+        // 清空分数
+        nowLevelScore = 0;
+        nowLevelMaxScore = 0;
+        preLevelUpDisScore = 0;
+        preSlimeScore = 0;
+        preLevelUpDis = 0;
+
         // 清空场景中加载的得分板
         CleanTexScore();
         // 终点线禁用，等下一关开始时
@@ -599,12 +606,7 @@ public class LevelMgr:MonoBehaviour
         isStart = false;
         // 关卡进度
         nowLevel++;
-        // 清空分数
-        nowLevelScore = 0;
-        nowLevelMaxScore = 0;
-        preLevelUpDisScore = 0;
-        preSlimeScore = 0;
-
+        
         CameraController(false);
         role.Victory();
         // 通关音效
