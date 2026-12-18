@@ -248,6 +248,32 @@ public class GameController : MonoBehaviour
         view.btnSetting.GetComponent<Image>().raycastTarget = true;
     }
 
+    // 初始化激励和音效按钮状态
+    public void InitSettingBtnState()
+    {
+        if (AudioMgr.Instance.GetState())
+        {
+            view.btnMusic.GetComponent<Image>().sprite = Resources.Load<Sprite>("ArtRes/UI/MusicOn");
+            view.imgMusicBk.sprite = Resources.Load<Sprite>("ArtRes/UI/BkOn");
+        }
+        else
+        {
+            view.btnMusic.GetComponent<Image>().sprite = Resources.Load<Sprite>("ArtRes/UI/MusicOff");
+            view.imgMusicBk.sprite = Resources.Load<Sprite>("ArtRes/UI/BkOff");
+        }
+
+        if (jiLiOpen)
+        {
+            view.btnLan.GetComponent<Image>().sprite = Resources.Load<Sprite>("ArtRes/UI/YeahOn");
+            view.imgLanBk.sprite = Resources.Load<Sprite>("ArtRes/UI/BkOn");
+        }
+        else
+        {
+            view.btnLan.GetComponent<Image>().sprite = Resources.Load<Sprite>("ArtRes/UI/YeahOff");
+            view.imgLanBk.sprite = Resources.Load<Sprite>("ArtRes/UI/BkOff");
+        }
+    }
+
     // 控制音效按钮状态
     private void OpenMusic()
     {
@@ -266,6 +292,13 @@ public class GameController : MonoBehaviour
             view.imgMusicBk.sprite = Resources.Load<Sprite>("ArtRes/UI/BkOn");
             AudioMgr.Instance.ChangeMusic();
         }
+    }
+
+    // 设置激励语开关
+    public void SetJiLiOpen(bool value)
+    {
+        if (jiLiOpen == value) return;
+        jiLiOpen = value;
     }
 
     // 控制激励语开关

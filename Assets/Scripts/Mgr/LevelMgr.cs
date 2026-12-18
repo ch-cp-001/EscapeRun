@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -14,7 +15,7 @@ public class LevelMgr:MonoBehaviour
     // 记录当前关卡通关所需分数 1000+关卡数*100
     private int nowLevelNeedScore;
     // 记录当前关卡没通关的最好成绩
-    private float nowLevelMaxScore;
+    private int nowLevelMaxScore;
 
 
     // 记录当前关卡的史莱姆生成情况
@@ -94,6 +95,9 @@ public class LevelMgr:MonoBehaviour
     // 下一关颜色
     private Color nextColor;
 
+    // 是否初始化
+    private bool isInit;
+
     private void Awake()
     {
         instance = this;
@@ -102,6 +106,14 @@ public class LevelMgr:MonoBehaviour
         {
             GameObject obj = GameObject.Instantiate(Resources.Load<GameObject>("Pref/Role"));
             role = obj.GetComponent<RoleController>();
+        }
+
+        if (worldWidth == 0 || worldHeight == 0)
+        {
+            Vector3 left = Camera.main.ViewportToWorldPoint(new Vector3(0f, 0f, 10));
+            Vector3 right = Camera.main.ViewportToWorldPoint(new Vector3(1f, 1f, 10));
+            worldWidth = right.x - left.x;
+            worldHeight = right.y - left.y;
         }
     }
 
@@ -112,12 +124,29 @@ public class LevelMgr:MonoBehaviour
 
     public void InitLevel()
     {
+        if (isInit)
+        {
+            // 复活的时候要保留最大分数
+            // 由于此处需要对最好分数做判断，因此读取本地当前关最好分数放到后面执行
+            if (nowLevelScore > 0)
+            {
+                if (nowLevelScore > nowLevelMaxScore)
+                    nowLevelMaxScore = nowLevelScore;
+            }
+            else
+            {
+                nowLevelMaxScore = 0;
+            }
+            nowLevelScore = 0;
+        }
+        else
+        {
+            isInit = true;
+            // 第一次初始化要使用从本地文件读取数据
+        }
+
         canResurrection = true;
         isStart = false;
-        // 更新分数
-        if (nowLevelScore > nowLevelMaxScore)
-            nowLevelMaxScore = nowLevelScore;
-        nowLevelScore = 0;
 
         // 初始化角色
         if(role  == null)
@@ -127,13 +156,6 @@ public class LevelMgr:MonoBehaviour
         }
         role.Init();
 
-        if(worldWidth == 0 || worldHeight == 0)
-        {
-            Vector3 left = Camera.main.ViewportToWorldPoint(new Vector3(0f, 0f, 10));
-            Vector3 right = Camera.main.ViewportToWorldPoint(new Vector3(1f, 1f, 10));
-            worldWidth = right.x - left.x;
-            worldHeight = right.y - left.y;
-        }
 
         InitColor();
 
@@ -146,6 +168,13 @@ public class LevelMgr:MonoBehaviour
         }
         slimeRoom1.transform.position = new Vector3(0,-2.5f,0);
         CreateSliMe(true);
+        if (slimeRoom2 == null)
+        {
+            GameObject obj = GameObject.Instantiate(Resources.Load<GameObject>("Pref/SlimeRoom"));
+            slimeRoom2 = obj.transform;
+        }
+        slimeRoom2.transform.position = new Vector3(0,-2.5f - worldHeight,0);
+        CreateSliMe(false);
 
         ChangeNowLevel();
 
@@ -156,12 +185,11 @@ public class LevelMgr:MonoBehaviour
         // 重置升级所需数量
         nowNeedSlimeNum = needSlimeNum * nowRank;
         // 清空分数
-        nowLevelScore = 0;
-        nowLevelMaxScore = 0;
         preLevelUpDisScore = 0;
         preSlimeScore = 0;
         preLevelUpDis = 0;
 
+        
         // 清空场景中加载的得分板
         CleanTexScore();
         // 终点线禁用，等下一关开始时
@@ -180,6 +208,16 @@ public class LevelMgr:MonoBehaviour
 
         // 调用UI方面重置方法
         GameController.Instance.Init();
+    }
+
+    public void ReadLocalDate(int nowLevel,int nowLevelMaxScore)
+    {
+        if (this.nowLevel != nowLevel)
+        {
+            this.nowLevel = nowLevel;
+            InitColor();
+        }
+        this.nowLevelMaxScore = nowLevelMaxScore;
     }
 
     private void InitColor()
@@ -222,7 +260,14 @@ public class LevelMgr:MonoBehaviour
     public int GetNowLevelMaxProgress()
     {
         int progress = (int) nowLevelMaxScore * 100 / nowLevelNeedScore;
+        if(progress >= 100) progress = 100;
+        if (nowLevelMaxScore > 0 && progress == 0) progress = 1;
         return progress;
+    }
+
+    public int GetNowLevelMaxScore()
+    {
+        return nowLevelMaxScore;
     }
 
     // 供外部调用，返回总得分进度
@@ -306,16 +351,8 @@ public class LevelMgr:MonoBehaviour
             // 不是第一次创建的话直接平移其中史莱姆的位置即可，不必重新创建
             else
             {
-                float preX = 0;
-                for (int i = 0; i < enemys1.Count; i++)
-                {
-                    float ran = UnityEngine.Random.Range(-worldWidth/4, worldWidth / 4);
-                    float newX = enemys1[i].transform.position.x +  ran;
-                    if (Mathf.Abs(preX - newX) <= worldWidth / 6)
-                        newX = -newX;
-                    preX = newX;
-                    enemys1[i].transform.position = new Vector3(newX,enemys1[i].transform.position.y, enemys1[i].transform.position.z);
-                }
+                // 用协程分步处理
+                StartCoroutine(DoMoveSlime(flag));
             }
         }
         else
@@ -347,7 +384,7 @@ public class LevelMgr:MonoBehaviour
                     // 当连续两个史莱姆x位置接近时，将其镜像到另一侧，避免过于拥挤
                     if (Mathf.Abs(preX - newX) <= worldWidth / 6)
                         newX = -newX;
-                    
+                    preX = newX;
                     obj.transform.position = new Vector3(newX, -2.5f - worldHeight - 0.25f * (i + 1), 0);
                     enemys2.Add(obj);
                 }
@@ -355,18 +392,88 @@ public class LevelMgr:MonoBehaviour
             }
             else
             {
-                float preX = 0;
-                for (int i = 0; i < enemys2.Count; i++)
-                {
-                    float ran = UnityEngine.Random.Range(-worldWidth / 4, worldWidth / 4);
-                    float newX = enemys2[i].transform.position.x + ran;
-                    if (Mathf.Abs(preX - newX) <= worldWidth / 6)
-                        newX = -newX;
-                    preX = newX;
-                    enemys2[i].transform.position = new Vector3(newX, enemys2[i].transform.position.y, enemys2[i].transform.position.z);
-                }
+
+                StartCoroutine(DoMoveSlime(flag));
             }
         }
+    }
+
+    // 移动史莱姆，当将上面的史莱姆空间下移后需要微调史莱姆位置，但一次性调整可能会让用户在看到，
+    // 分两次处理    
+    IEnumerator DoMoveSlime(bool flag)
+    {
+        if (flag)
+        {
+            float preX = 0;
+            for (int i = 0; i < enemys1.Count / 2; i++)
+            {
+                float ran = UnityEngine.Random.Range(-worldWidth / 4, worldWidth / 4);
+                float newX = enemys1[i].transform.position.x + ran;
+                if (Mathf.Abs(preX - newX) <= worldWidth / 6)
+                    newX = -newX;
+                preX = newX;
+                enemys1[i].transform.position = new Vector3(newX, enemys1[i].transform.position.y, enemys1[i].transform.position.z);
+            }
+            yield return null;
+            for (int i = enemys1.Count / 2; i < enemys1.Count ; i++)
+            {
+                float ran = UnityEngine.Random.Range(-worldWidth / 4, worldWidth / 4);
+                float newX = enemys1[i].transform.position.x + ran;
+                if (Mathf.Abs(preX - newX) <= worldWidth / 6)
+                    newX = -newX;
+                preX = newX;
+                enemys1[i].transform.position = new Vector3(newX, enemys1[i].transform.position.y, enemys1[i].transform.position.z);
+            }
+        }
+        else
+        {
+            float preX = 0;
+            for (int i = 0; i < enemys2.Count / 2; i++)
+            {
+                float ran = UnityEngine.Random.Range(-worldWidth / 4, worldWidth / 4);
+                float newX = enemys2[i].transform.position.x + ran;
+                if (Mathf.Abs(preX - newX) <= worldWidth / 6)
+                    newX = -newX;
+                preX = newX;
+                enemys2[i].transform.position = new Vector3(newX, enemys2[i].transform.position.y, enemys2[i].transform.position.z);
+            }
+            yield return null;
+            for (int i = enemys2.Count / 2; i < enemys2.Count; i++)
+            {
+                float ran = UnityEngine.Random.Range(-worldWidth / 4, worldWidth / 4);
+                float newX = enemys2[i].transform.position.x + ran;
+                if (Mathf.Abs(preX - newX) <= worldWidth / 6)
+                    newX = -newX;
+                preX = newX;
+                enemys2[i].transform.position = new Vector3(newX, enemys2[i].transform.position.y, enemys2[i].transform.position.z);
+            }
+        }
+
+    }
+
+    // 移动史莱姆空间  true1,false2
+    private void MoveSlimeRoom(Transform nowRoom,bool flag)
+    {
+        if (flag)
+        {
+            if (slimeRoom1 == null)
+            {
+                GameObject obj = GameObject.Instantiate(Resources.Load<GameObject>("Pref/SlimeRoom"));
+                slimeRoom1 = obj.transform;
+            }
+            slimeRoom1.transform.position = new Vector3(0, nowRoom.position.y - worldHeight, 0);
+
+        }
+        else
+        {
+            if (slimeRoom2 == null)
+            {
+                GameObject obj = GameObject.Instantiate(Resources.Load<GameObject>("Pref/SlimeRoom"));
+                slimeRoom2 = obj.transform;
+            }
+            slimeRoom2.transform.position = new Vector3(0, nowRoom.position.y - worldHeight,0);
+        }
+        CreateSliMe(flag);
     }
 
     private void Update()
@@ -474,31 +581,6 @@ public class LevelMgr:MonoBehaviour
         }
             
                    
-    }
-
-    // 移动史莱姆空间  true1,false2
-    private void MoveSlimeRoom(Transform nowRoom,bool flag)
-    {
-        if (flag)
-        {
-            if (slimeRoom1 == null)
-            {
-                GameObject obj = GameObject.Instantiate(Resources.Load<GameObject>("Pref/SlimeRoom"));
-                slimeRoom1 = obj.transform;
-            }
-            slimeRoom1.transform.position = new Vector3(0, nowRoom.position.y - worldHeight, 0);
-
-        }
-        else
-        {
-            if (slimeRoom2 == null)
-            {
-                GameObject obj = GameObject.Instantiate(Resources.Load<GameObject>("Pref/SlimeRoom"));
-                slimeRoom2 = obj.transform;
-            }
-            slimeRoom2.transform.position = new Vector3(0, nowRoom.position.y - worldHeight,0);
-        }
-        CreateSliMe(flag);
     }
 
     public bool GetGameState()
@@ -638,7 +720,7 @@ public class LevelMgr:MonoBehaviour
         isStart = false;
         // 关卡进度
         nowLevel++;
-        
+        nowLevelScore = 0;
         CameraController(false);
         role.Victory();
         // 通关音效

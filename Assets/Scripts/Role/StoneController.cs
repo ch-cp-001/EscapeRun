@@ -9,6 +9,8 @@ public class StoneController : MonoBehaviour
     private Rigidbody2D rb;
     private int facing=0;
     private float vx=1;
+
+    private float rotateNum;
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();        
@@ -19,8 +21,15 @@ public class StoneController : MonoBehaviour
     {
         this.facing = facing;
         rb.velocity = new Vector3(vx*facing,-1,0);
+        if (facing == -1) rotateNum = 5;
+        else rotateNum = -5;
     }
-    
+
+    private void OnEnable()
+    {
+        trail.emitting = true; 
+    }
+
     void Update()
     {
         // 水平方向速度逐渐从2--》3
@@ -43,7 +52,7 @@ public class StoneController : MonoBehaviour
             PoolMgr.Instance.PushObj(gameObject);
         }
         // 不停旋转
-        transform.rotation = Quaternion.AngleAxis(1, Vector3.forward) * transform.rotation;
+        transform.rotation = Quaternion.AngleAxis(rotateNum, Vector3.forward) * transform.rotation;
     }
 
     // 碰撞到玩家则玩家死亡

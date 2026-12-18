@@ -21,7 +21,7 @@ public class RoleBodyController : MonoBehaviour
         }
         else
         {
-            face.sprite = Resources.Load<Sprite>("Role/Face/face"+index);
+            face.sprite = Resources.Load<Sprite>("ArtRes/Role/Face/face" + index);
             // 切换为其他表情后经过3秒恢复到face1
             if(index >1)
                 StartCoroutine(DoReverseFace());

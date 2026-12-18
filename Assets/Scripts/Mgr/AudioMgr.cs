@@ -42,12 +42,21 @@ public class AudioMgr:MonoBehaviour
         return isPlaying;
     }
 
+    public void SetState(bool value)
+    {
+        if (isPlaying == value) return;
+        ChangeMusic();
+    }
+
     // 改变音乐播放状态
     public void ChangeMusic()
     {
+        if (audioSource == null)
+            audioSource = GetComponent<AudioSource>();
         // 当前正常播放，切换为静音
         if (isPlaying)
         {
+            
             audioSource.mute = true;
             isPlaying = false;
         }
