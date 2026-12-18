@@ -54,4 +54,10 @@ public class StoneController : MonoBehaviour
             LevelMgr.Instance.RoleDead();
         }
     }
+
+    public void ChangeColor(Color color)
+    {
+        // ²Ê´øÑÕÉ«ÐÞ¸Ä
+        trail.startColor = color;
+    }
 }

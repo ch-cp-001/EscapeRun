@@ -1646,6 +1646,17 @@ MonoBehaviour:
   - "\u795E\u4ED9\u4E5F\u6253\u4E0D\u51FA\u8FD9\u6837\u7684\u64CD\u4F5C"
   - "\u6211\u670D\u4E86"
   jiLiTime: 2
+  levelColors:
+  - {r: 0.8113208, g: 0.3291206, b: 0.3291206, a: 1}
+  - {r: 0.31608713, g: 0.76729554, b: 0.31608713, a: 1}
+  - {r: 0.29638848, g: 0.29638848, b: 0.74213827, a: 1}
+  - {r: 0.6908624, g: 0.18838245, b: 0.7987421, a: 1}
+  - {r: 0.17226359, g: 0.81761, b: 0.80342233, a: 1}
+  - {r: 0.1889758, g: 0.6603774, b: 0.47165766, a: 1}
+  - {r: 0.81761, g: 0.5156623, b: 0.17740583, a: 1}
+  - {r: 0.8238993, g: 0.78900343, b: 0.25649688, a: 1}
+  - {r: 0.4339623, g: 0.39984575, b: 0.39984575, a: 1}
+  - {r: 0.7798742, g: 0.2084568, b: 0.4463688, a: 1}
 --- !u!1 &954284006
 GameObject:
   m_ObjectHideFlags: 0
@@ -2688,6 +2699,7 @@ MonoBehaviour:
   btnListTran: {fileID: 109689659}
   texNowLevel: {fileID: 655814154}
   texNextLevel: {fileID: 2096697605}
+  imgProgressBk: {fileID: 1225623248}
   imgProgress: {fileID: 237374234}
   imgMaxProgress: {fileID: 405139790}
   imgProgressNumBk: {fileID: 1756534673}
@@ -2706,6 +2718,8 @@ MonoBehaviour:
   texTime: {fileID: 1810876100}
   texVictory: {fileID: 1968901004}
   texJiLi: {fileID: 1771907470}
+  imgNowLevelBk: {fileID: 692898300}
+  imgNextLevelBk: {fileID: 1451898721}
 --- !u!114 &1227539974
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -84,6 +84,13 @@ public class RoleController : MonoBehaviour
 
     }
 
+    public void ChangeColor(Color color1, Color color2)
+    {
+        rbc.ChangeColor(color1,color2);
+        // 彩带颜色修改
+        trail.startColor = color2;
+    }
+
     private void LongMove(InputAction.CallbackContext context)
     {
         // 如果界面动画没有播放完成就先去结束动画

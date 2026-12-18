@@ -23,6 +23,8 @@ public class GameView : MonoBehaviour
     public TextMeshProUGUI texNowLevel;
     // 下一关卡文本
     public TextMeshProUGUI texNextLevel;
+    // 进度条背景
+    public Image imgProgressBk;
     // 当前关卡进度条
     public Image imgProgress;
     // 最好成绩进度条
@@ -66,5 +68,10 @@ public class GameView : MonoBehaviour
     public TextMeshProUGUI texVictory;
     // 激励语
     public TextMeshProUGUI texJiLi;
+
+    // 当前关卡数字背景
+    public Image imgNowLevelBk;
+    // 下一关数字背景
+    public Image imgNextLevelBk;
 
 }

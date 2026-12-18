@@ -1,4 +1,4 @@
-using System.Collections;
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -87,6 +87,13 @@ public class LevelMgr:MonoBehaviour
     // 是否已经创建石头（这里直接在进度超过50的时候创建一次滚石）
     private bool isStone;
 
+    // 关卡主题颜色（根据关卡号循环使用）
+    public List<Color> levelColors = new List<Color>();
+    // 当前关颜色
+    private Color nowColor;
+    // 下一关颜色
+    private Color nextColor;
+
     private void Awake()
     {
         instance = this;
@@ -127,6 +134,8 @@ public class LevelMgr:MonoBehaviour
             worldWidth = right.x - left.x;
             worldHeight = right.y - left.y;
         }
+
+        InitColor();
 
         SlimeClean();
         // 加载史莱姆
@@ -171,6 +180,18 @@ public class LevelMgr:MonoBehaviour
 
         // 调用UI方面重置方法
         GameController.Instance.Init();
+    }
+
+    private void InitColor()
+    {
+        nowColor = levelColors[nowLevel % levelColors.Count];
+        nextColor = levelColors[(nowLevel+1) % levelColors.Count];
+        // 修改人物颜色
+        role.ChangeColor(nowColor, nextColor);
+        // 修改史莱姆颜色,彩带颜色，得分板颜色,（创建时修改）
+
+        // 修改UI颜色
+        GameController.Instance.InitUIColor(nowColor);
     }
 
     // 获取宽度
@@ -252,7 +273,7 @@ public class LevelMgr:MonoBehaviour
                 nums = new List<int>();
                 for (int i = 0; i < worldHeight * 4; i++)
                 {
-                    int ran = Random.Range(0, 10);
+                    int ran = UnityEngine.Random.Range(0, 10);
                     nums.Add(ran);
                 }
 
@@ -263,8 +284,10 @@ public class LevelMgr:MonoBehaviour
 
                     //GameObject obj = GameObject.Instantiate(Resources.Load<GameObject>("Pref/Slime"));
                     GameObject obj = PoolMgr.Instance.GetObj("Pref/Slime");
+                    // 修改史莱姆颜色
+                    obj.GetComponent<SlimeController>().ChangeColor(nowColor);
                     obj.transform.SetParent(slimeRoom1.transform, false);
-                    int ran = Random.Range(0, nums[i]);
+                    int ran = UnityEngine.Random.Range(0, nums[i]);
                     float newX = worldWidth / (nums[i] + 1) * ran - worldWidth / 2;
                     if (newX <= 0.05 && newX >= 0)
                         newX = newX + worldWidth / 8;
@@ -286,7 +309,7 @@ public class LevelMgr:MonoBehaviour
                 float preX = 0;
                 for (int i = 0; i < enemys1.Count; i++)
                 {
-                    float ran = Random.Range(-worldWidth/4, worldWidth / 4);
+                    float ran = UnityEngine.Random.Range(-worldWidth/4, worldWidth / 4);
                     float newX = enemys1[i].transform.position.x +  ran;
                     if (Mathf.Abs(preX - newX) <= worldWidth / 6)
                         newX = -newX;
@@ -302,7 +325,7 @@ public class LevelMgr:MonoBehaviour
                 nums = new List<int>();
                 for (int i = 0; i < worldHeight * 4; i++)
                 {
-                    int ran = Random.Range(0, 10);
+                    int ran = UnityEngine.Random.Range(0, 10);
                     nums.Add(ran);
                 }
 
@@ -312,8 +335,10 @@ public class LevelMgr:MonoBehaviour
                     if (nums[i] == 0) continue;
                     //GameObject obj = GameObject.Instantiate(Resources.Load<GameObject>("Pref/Slime"));
                     GameObject obj = PoolMgr.Instance.GetObj("Pref/Slime");
+                    // 修改史莱姆颜色
+                    obj.GetComponent<SlimeController>().ChangeColor(nowColor);
                     obj.transform.SetParent(slimeRoom2.transform, false);
-                    int ran = Random.Range(0, nums[i]);
+                    int ran = UnityEngine.Random.Range(0, nums[i]);
                     float newX = worldWidth / (nums[i] + 1) * ran - worldWidth / 2;
                     if (newX <= 0.05 && newX >= 0)
                         newX = newX + worldWidth / 8;
@@ -333,7 +358,7 @@ public class LevelMgr:MonoBehaviour
                 float preX = 0;
                 for (int i = 0; i < enemys2.Count; i++)
                 {
-                    float ran = Random.Range(-worldWidth / 4, worldWidth / 4);
+                    float ran = UnityEngine.Random.Range(-worldWidth / 4, worldWidth / 4);
                     float newX = enemys2[i].transform.position.x + ran;
                     if (Mathf.Abs(preX - newX) <= worldWidth / 6)
                         newX = -newX;
@@ -432,16 +457,18 @@ public class LevelMgr:MonoBehaviour
             {
                 isStone = true;
                 GameObject stoneObj = PoolMgr.Instance.GetObj("Pref/Stone");
+                StoneController sc = stoneObj.GetComponent<StoneController>();
+                sc.ChangeColor(nextColor);
                 // 位置在与role同高度同侧
                 if(role.transform.position.x >= 0)
                 {
                     stoneObj.transform.position = new Vector3(worldWidth/2,role.transform.position.y,0);
-                    stoneObj.GetComponent<StoneController>().SetVelocity(-1);
+                    sc.SetVelocity(-1);
                 }
                 else
                 {
                     stoneObj.transform.position = new Vector3(-worldWidth / 2, role.transform.position.y, 0);
-                    stoneObj.GetComponent<StoneController>().SetVelocity(1);
+                    sc.SetVelocity(1);
                 }
             }
         }
@@ -573,8 +600,13 @@ public class LevelMgr:MonoBehaviour
             texScores = new List<GameObject>();
         GameObject obj = PoolMgr.Instance.GetObj("Pref/TexScore");
         obj.transform.position = pos;
-        obj.GetComponent<TexScoreController>().SetTexScore(30* nowRank);
-        // 设置颜色
+        TexScoreController texScore = obj.GetComponent<TexScoreController>();
+        if(texScore != null)
+        {
+            texScore.SetTexScore(30 * nowRank);
+            // 设置颜色
+            texScore.ChangeColor(nextColor);
+        }
 
         texScores.Add(obj);
     }

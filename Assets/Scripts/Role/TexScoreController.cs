@@ -32,4 +32,9 @@ public class TexScoreController : MonoBehaviour
             texScore = GetComponent<TextMeshPro>();
         texScore.text = num.ToString();
     }
+
+    public void ChangeColor(Color color)
+    {
+        texScore.color = color;
+    }
 }

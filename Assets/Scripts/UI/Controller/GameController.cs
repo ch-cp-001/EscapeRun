@@ -96,6 +96,17 @@ public class GameController : MonoBehaviour
         view.texVictory.gameObject.SetActive(false);
     }
 
+    // 处理UI颜色
+    public void InitUIColor(Color color)
+    {
+        view.imgNowLevelBk.color = color;
+        view.imgNextLevelBk.color = color;
+        view.imgProgress.color = color;
+        view.imgProgressBk.color = color;
+        view.texNextLevel.color = color;
+        view.imgProgressNumBk.color = color;
+    }
+
     // 更新进度
     public void UpdateProgress(int progress)
     {
