@@ -78,7 +78,7 @@ public class RoleController : MonoBehaviour
         // ÷ÿ÷√Œª÷√
         transform.position = Vector3.zero;
         // ÷ÿ÷√◊¥Ã¨
-        if (fsm.currentStateId == "IdleState")
+        if (fsm.currentStateId != "IdleState")
             fsm.ChangeState("IdleState");
 
 

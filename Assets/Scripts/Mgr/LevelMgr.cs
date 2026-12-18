@@ -97,6 +97,8 @@ public class LevelMgr:MonoBehaviour
 
     // 是否初始化
     private bool isInit;
+    // 当前关卡是否胜利
+    private bool isVictory;
 
     private void Awake()
     {
@@ -147,7 +149,7 @@ public class LevelMgr:MonoBehaviour
 
         canResurrection = true;
         isStart = false;
-
+        isVictory = false;
         // 初始化角色
         if(role  == null)
         {
@@ -478,23 +480,23 @@ public class LevelMgr:MonoBehaviour
 
     private void Update()
     {
-        if (!isStart)
+        if (!isStart) return;
+        // 存在终点线并且玩家离开当前摄像机范围（胜利的时候摄像机位置差不多就在终点线位置处）
+        if (isVictory)
         {
-            // 存在终点线并且玩家离开当前摄像机范围（胜利的时候摄像机位置差不多就在终点线位置处）
-            if(victory != null && 
-                victory.transform.position.y - role.transform.position.y >= worldHeight / 2 &&
-                role.gameObject.activeSelf == true)
+            if (role.gameObject.activeSelf == true &&
+            victory.transform.position.y - role.transform.position.y >= worldHeight / 2)
             {
                 role.gameObject.SetActive(false);
+                return;
             }
-            return;
         }
-
 
         Transform nowRoom = flag ? slimeRoom1 : slimeRoom2;
         // 胜利判断
         if (nowLevelScore >= nowLevelNeedScore)
         {
+            isVictory = true;
             // 回收视野范围外的史莱姆
             if (flag)
             {
@@ -646,7 +648,7 @@ public class LevelMgr:MonoBehaviour
     // 玩家死亡
     public void RoleDead()
     {
-        if(role.isDead) return;
+        if(role.isDead ) return;
         role.Dead();
         // 展示复活面板,UI控制(复活次数超过不再展示)
         if (canResurrection)
